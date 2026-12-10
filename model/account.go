@@ -11,7 +11,7 @@ type Account struct {
 	OwnerName   string        `json:"owner_name"`
 	Balance     float64       `json:"balance"`
 	Currency    string        `json:"currency"`
-	Transaction []Transaction `json:"transaction"`
+	Transaction []Transaction `json:"transaction" gorm:"-"` //ค่อยทำ เชื่อมตาราง
 }
 
 type Transaction struct {
@@ -20,6 +20,7 @@ type Transaction struct {
 	ToAccountID   string    `json:"to_account_id"`
 	Amount        float64   `json:"amount"`
 	Type          string    `json:"type"`
+	Channel       string    `json:"channel"`
 	CreatedAt     time.Time `json:"created_at"`
 }
 

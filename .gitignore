@@ -10,3 +10,6 @@ mini-eWallet
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Environment & secrets
+.env
