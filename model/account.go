@@ -37,5 +37,5 @@ type TransferRequest struct {
 type DepositWithdrawRequest struct {
 	AccID   string  `json:"acc_id" binding:"required"`
 	Amount  float64 `json:"amount" binding:"gte=1"`
-	Channel string  `json:"Channel" binding:"required"`
+	Channel string  `json:"channel" binding:"required"`
 }

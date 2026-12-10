@@ -1,114 +1,42 @@
 package main
 
 import (
-	"github.com/Chaiyapat-Vich/mini-eWallet/model"   //โครงตัวรับ
+	"github.com/Chaiyapat-Vich/mini-eWallet/handler"
+	"github.com/Chaiyapat-Vich/mini-eWallet/service"
 	"github.com/Chaiyapat-Vich/mini-eWallet/storage" //ตัวไว้บันทึก
-
 	"github.com/gin-gonic/gin"
-	"net/http"
 )
 
 func main() {
 
 	store := storage.NewMemoryStore()
+	walletService := service.NewWalletService(store)
+	walletHandler := handler.NewWalletHandler(walletService)
 	r := gin.Default()
 
 	//ดูบช
 
-	r.GET("/accounts/:id", func(c *gin.Context) {
-		id := c.Param("id")
-		acc, err := store.GetAccount(id)
-
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-			return
-		}
-
-		c.JSON(http.StatusOK, acc)
-	})
+	r.GET("/accounts/:id", walletHandler.GetAccount)
 
 	//สร้างบช
 
-	r.POST("/accounts", func(c *gin.Context) {
-		var req model.CreateAccountRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		acc := store.CreateAccount(req.OwnerName, req.InitialBalance)
-		c.JSON(http.StatusCreated, acc)
-	})
+	r.POST("/accounts", walletHandler.CreateAccount)
 
 	//โอน
 
-	r.POST("/transfers", func(c *gin.Context) {
-		var req model.TransferRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		balance, err := store.Transfer(req.FromID, req.ToID, req.Amount)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"message": "Completed Transfer Process", "account_balance": balance})
-
-	})
+	r.POST("/transfers", walletHandler.Transfer)
 
 	//ประวัติการโอน
 
-	r.GET("/transfers/:id", func(c *gin.Context) {
-		id := c.Param("id")
-		acc, err := store.GetAccount(id)
-
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-			return
-		}
-
-		c.JSON(http.StatusOK, acc.Transaction)
-	})
+	r.GET("/transactions/:id", walletHandler.GetTransactions)
 
 	//ฝากเงิน
 
-	r.POST("/deposit", func(c *gin.Context) {
-		var req model.DepositWithdrawRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		balance, err := store.Deposit(req.AccID, req.Amount, req.Channel)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{"message": "Completed Deposit Process", "account_balance": balance})
-
-	})
+	r.POST("/deposit", walletHandler.Deposit)
 
 	//ถอนเงิน
 
-	r.POST("/withdraw", func(c *gin.Context) {
-		var req model.DepositWithdrawRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		balance, err := store.Withdraw(req.AccID, req.Amount, req.Channel)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{"message": "Completed withdraw Process", "account_balance": balance})
-
-	})
+	r.POST("/withdraw", walletHandler.Withdraw)
 
 	r.Run(":8080")
 }

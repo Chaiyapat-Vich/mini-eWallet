@@ -24,7 +24,7 @@ func NewMemoryStore() *MemoryStore {
 
 //----------method
 
-//สร้างบช
+// สร้างบช
 func (s *MemoryStore) CreateAccount(ownerName string, initialBalance float64) *model.Account {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -57,31 +57,19 @@ func (s *MemoryStore) GetAccount(id string) (*model.Account, error) {
 	return acc, nil
 }
 
-//โอน
-func (s *MemoryStore) Transfer(fromID string, toID string, amount float64) (float64, error) {
+// โอน
+func (s *MemoryStore) Transfer(fromID string, toID string, amount float64) (*model.Account, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if amount <= 0 {
-		return 0, errors.New("amount must be greater than 0")
-	}
-
-	if fromID == toID {
-		return 0, errors.New("accounts are same")
-	}
-
 	fromAcc, fromExists := s.account[fromID]
 	if !fromExists {
-		return 0, errors.New("account not found")
+		return nil, errors.New("account not found")
 	}
 
-	toAcc, ToExists := s.account[toID]
-	if !ToExists {
-		return 0, errors.New("account not found")
-	}
-
-	if !(fromAcc.Balance >= amount) {
-		return 0, errors.New("your money Not enough")
+	toAcc, toExists := s.account[toID]
+	if !toExists {
+		return nil, errors.New("account not found")
 	}
 
 	fromAcc.Balance -= amount
@@ -110,22 +98,18 @@ func (s *MemoryStore) Transfer(fromID string, toID string, amount float64) (floa
 	fromAcc.Transaction = append(fromAcc.Transaction, txTransOut)
 	toAcc.Transaction = append(toAcc.Transaction, txTransIn)
 
-	return fromAcc.Balance, nil
+	return fromAcc, nil
 }
 
 //ฝาก
 
-func (s *MemoryStore) Deposit(accID string, amount float64, channel string) (float64, error) {
+func (s *MemoryStore) Deposit(accID string, amount float64, channel string) (*model.Account, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	acc, exists := s.account[accID]
 	if !exists {
-		return 0, errors.New("account not found")
-	}
-
-	if amount <= 0 {
-		return 0, errors.New("amount must be greater than 0")
+		return nil, errors.New("account not found")
 	}
 
 	acc.Balance += amount
@@ -143,26 +127,18 @@ func (s *MemoryStore) Deposit(accID string, amount float64, channel string) (flo
 
 	acc.Transaction = append(acc.Transaction, txTransIn)
 
-	return acc.Balance, nil
+	return acc, nil
 }
 
 //ถอน
 
-func (s *MemoryStore) Withdraw(accID string, amount float64, channel string) (float64, error) {
+func (s *MemoryStore) Withdraw(accID string, amount float64, channel string) (*model.Account, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	acc, exists := s.account[accID]
 	if !exists {
-		return 0, errors.New("account not found")
-	}
-
-	if amount <= 0 {
-		return 0, errors.New("amount must be greater than 0")
-	}
-
-	if acc.Balance < amount {
-		return 0, errors.New("your money Not enough")
+		return nil, errors.New("account not found")
 	}
 
 	acc.Balance -= amount
@@ -180,6 +156,6 @@ func (s *MemoryStore) Withdraw(accID string, amount float64, channel string) (fl
 
 	acc.Transaction = append(acc.Transaction, txTransOut)
 
-	return acc.Balance, nil
+	return acc, nil
 
 }
