@@ -1,0 +1,12 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+mini-eWallet
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db
