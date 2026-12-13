@@ -223,3 +223,18 @@ func (s *PostgresStore) GetTransactions(accountID string) ([]model.Transaction, 
 
 	return txs, nil
 }
+
+func (s * PostgresStore) CreateUser(user *model.User) error {
+	return s.db.Create(user).Error
+}
+
+func (s * PostgresStore) GetUserByEmail(email string) (*model.User, error) {
+	var user model.User
+	if err := s.db.First(&user, "email = ?", email).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errors.New("invalid email or password")
+		}
+		return nil, err
+	}
+	return &user, nil
+}

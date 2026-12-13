@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/Chaiyapat-Vich/mini-eWallet/handler"
+	"github.com/Chaiyapat-Vich/mini-eWallet/middleware"
 	"github.com/Chaiyapat-Vich/mini-eWallet/model"
 	"github.com/Chaiyapat-Vich/mini-eWallet/service"
 	"github.com/Chaiyapat-Vich/mini-eWallet/storage"
@@ -29,38 +30,42 @@ func main() {
 		os.Getenv("DB_PORT"),
 	)
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		jwtSecret = "dev-secret-change-me"
+	}
+
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatal("failed to connect to postgres:", err)
 	}
 
-	if err := db.AutoMigrate(&model.Account{}, &model.Transaction{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Account{}, &model.Transaction{}); err != nil {
 		log.Fatal("failed to migrate database:", err)
 	}
 
 	store := storage.NewPostgresStore(db)
 	walletService := service.NewWalletService(store)
+	authService := service.NewAuthService(store)
+
 	walletHandler := handler.NewWalletHandler(walletService)
+	authHandler := handler.NewAuthHandler(authService)
 
 	r := gin.Default()
 
-// ดูบช
-	r.GET("/accounts/:id", walletHandler.GetAccount)
+	r.POST("/auth/register", authHandler.Register)
+	r.POST("/auth/login", authHandler.Login)
 
-// สร้าง
-	r.POST("/accounts", walletHandler.CreateAccount)
-
-// โอน
-	r.POST("/transfers", walletHandler.Transfer)
-
-// ประวัติ
-	r.GET("/transactions/:id", walletHandler.GetTransactions)
-
-// ฝาก
-	r.POST("/deposit", walletHandler.Deposit)
-
-// ถอน
-	r.POST("/withdraw", walletHandler.Withdraw)
+	protected := r.Group("/")
+	protected.Use(middleware.JWTAuth(jwtSecret))
+	{
+		protected.POST("/accounts", walletHandler.CreateAccount)
+		protected.GET("/accounts/:id", walletHandler.GetAccount)
+		protected.POST("/deposit", walletHandler.Deposit)
+		protected.POST("/withdraw", walletHandler.Withdraw)
+		protected.POST("/transfers", walletHandler.Transfer)
+		protected.GET("/transactions/:id", walletHandler.GetTransactions)
+	}
 
 	if err := r.Run(":8080"); err != nil {
 		log.Fatal("failed to start server:", err)
